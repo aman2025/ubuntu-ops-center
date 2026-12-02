@@ -1,0 +1,177 @@
+# 场景：SSH 连接与密钥管理
+
+> 目标：**全程免密**，且**任何时候都把自己锁在外面也能救回来**。
+
+---
+
+## 1. 现状
+
+- 宿主已有唯一一把密钥：`~/.ssh/id_ed25519`（ED25519）
+- `~/.ssh/config` 尚未创建
+- 尚未对任何 Ubuntu 实例完成公钥授权
+
+---
+
+## 2. 首次连接一台新实例
+
+### 2.1 宿主执行
+
+```bash
+# ① 确认密钥指纹（记录下来，用于和实例侧比对）
+ssh-keygen -lf ~/.ssh/id_ed25519.pub
+
+# ② 首次用密码登录并安装公钥
+#    Multipass 官方镜像默认：用户 ubuntu / 密码 ubuntu
+ssh-copy-id -i ~/.ssh/id_ed25519.pub ubuntu@<IP>
+
+# ③ 验证免密（BatchMode=yes：失败立刻报错，不会卡在密码提示）
+ssh -o BatchMode=yes ubuntu@<IP> 'echo OK; whoami; hostname; uptime'
+
+# ④ 记录实例的 Host Key 指纹
+ssh-keyscan -t ed25519 <IP> 2>/dev/null | ssh-keygen -lf -
+```
+
+### 2.2 写 ~/.ssh/config（幂等追加）
+
+```bash
+cat >> ~/.ssh/config <<'EOF'
+
+Host ubuntu-01
+    HostName 192.168.64.2
+    User ubuntu
+    Port 22
+    IdentityFile ~/.ssh/id_ed25519
+    IdentitiesOnly yes
+    ServerAliveInterval 60
+    ServerAliveCountMax 3
+    StrictHostKeyChecking accept-new
+EOF
+
+chmod 600 ~/.ssh/config
+ssh ubuntu-01 'echo connected'
+```
+
+### 2.3 验证别名生效
+
+```bash
+ssh -G ubuntu-01 | grep -E '^(hostname|user|port|identityfile) '
+```
+
+---
+
+## 3. 改 SSH 认证配置（🔴 防呆）
+
+改 `sshd_config` 前**四件事必须做完**：
+
+| # | 动作 | 命令 | 判据 |
+|---|---|---|---|
+| ① | 备份 | `sudo cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak.$(date +%Y%m%d-%H%M%S)` | 文件存在 |
+| ② | 兜底通道可用 | 宿主 `multipass console ubuntu-01` 能进去 | 能进 |
+| ③ | 语法校验 | `sudo sshd -t` | **无输出 = 通过**；有输出 = 绝对不 reload |
+| ④ | 保留会话 + 新会话验证 | `sudo systemctl reload ssh` 后**另开终端** `ssh -o BatchMode=yes ubuntu-01 'echo NEW_SESSION_OK'` | 打印 NEW_SESSION_OK |
+
+**失败救援**（宿主执行）：
+
+```bash
+multipass console ubuntu-01          # 进实例本地控制台
+# 在控制台里：
+sudo cp /etc/ssh/sshd_config.bak.<时间戳> /etc/ssh/sshd_config
+sudo systemctl restart ssh
+```
+
+**常见错误后果**：
+
+| 错误 | 现象 | 后果 |
+|---|---|---|
+| 改完直接 `restart` | 现有会话被踢 | 配错就再也连不上 |
+| 没跑 `sshd -t` | reload 报错但配置已改 | 服务状态不一致 |
+| 忘了放行 ufw 22 | 防火墙挡了 | 同上，只能走控制台 |
+| `PermitRootLogin no` + 只用 root 登录 | root 进不去 | 只能走控制台 |
+
+---
+
+## 4. 常用连接姿势
+
+```bash
+ssh ubuntu-01                          # 别名
+ssh -p 2222 user@host                   # 自定义端口
+ssh -J jump@host target                # 经跳板机
+ssh -J ubuntu-01 user@10.0.0.5         # 跳板机在实例上
+ssh -N -L 8080:127.0.0.1:80 ubuntu-01  # 本地转发：本地 8080 → 实例 80
+ssh -N -R 9000:127.0.0.1:9000 ubuntu-01# 远程转发：实例 9000 → 本地 9000
+ssh -N -D 1080 ubuntu-01               # SOCKS5 代理
+ssh -o ServerAliveInterval=60 ubuntu-01# 长连接保活
+ssh -tt ubuntu-01 'sudo journalctl -u svc -f'   # 强制分配 TTY（sudo 提权时需要）
+```
+
+---
+
+## 5. 文件传输
+
+```bash
+scp ./dist.tar.gz ubuntu-01:/tmp/
+scp ubuntu-01:/etc/nginx/nginx.conf ./backup/
+rsync -avz --progress ./dist/ ubuntu-01:/opt/apps/web/current/   # 部署首选
+rsync -avz --delete --exclude 'node_modules' ./dist/ ubuntu-01:/opt/apps/web/current/
+rsync -avz -e 'ssh -p 2222' ./dist/ ubuntu-01:/opt/apps/web/current/
+```
+
+**大文件先压缩再传**（在局域网也建议）：
+
+```bash
+tar czf /tmp/dist.tar.gz -C ./dist .
+scp /tmp/dist.tar.gz ubuntu-01:/tmp/
+ssh ubuntu-01 'sudo tar xzf /tmp/dist.tar.gz -C /opt/apps/web/releases/<版本>/'
+```
+
+---
+
+## 6. 密钥管理
+
+```bash
+ssh-keygen -t ed25519 -C "标签" -f ~/.ssh/keys/xxx   # 生成（一般不需要，宿主已有）
+ssh-add -l                                          # 看 agent 里的密钥
+ssh-add ~/.ssh/id_ed25519                           # 加入 agent
+ssh-copy-id -f ~/.ssh/id_ed25519.pub user@host      # 只传公钥
+ssh-keygen -R 192.168.64.2                          # 换机后清掉旧 host key
+```
+
+**规则**：
+
+- 一把密钥复用所有实例，**不为每台机器单独造**
+- 私钥权限 `600`，`.ssh` 目录权限 `700`
+- 私钥**不复制**进本目录、不进任何仓库
+- 换机器前 `ssh-keygen -R` 清掉旧指纹
+
+---
+
+## 7. 排查连不上
+
+```bash
+# 1. 网络通不通
+ping -c 3 <IP>
+nc -zv <IP> 22
+
+# 2. 端口开没开
+sudo ss -tulnp | grep :22
+
+# 3. 防火墙
+sudo ufw status verbose
+
+# 4. sshd 在跑吗
+sudo systemctl status ssh
+sudo journalctl -u ssh -n 50 --no-pager
+
+# 5. 密钥被拒的原因
+ssh -v ubuntu@<IP> 2>&1 | grep -iE 'offering|authentications that can continue|denied|publickey'
+
+# 6. 兜底
+multipass console ubuntu-01
+```
+
+---
+
+## 完成后回写清单
+
+- [ ] `inventory/machines.yaml`：`pubkey_authorized`、`host_key_fingerprint`、`ssh_config_alias`
+- [ ] `inventory/hosts/<id>.md` 第 2 节：别名、认证方式、指纹

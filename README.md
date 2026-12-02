@@ -1,0 +1,41 @@
+# Ubuntu 自动化运维控制中心
+
+Claude Code 的运维大脑。**所有 Ubuntu 的安装、连接、部署、运维动作都在这里记录和执行。**
+
+## 快速入口
+
+| 我想… | 看这里 |
+|---|---|
+| 了解规则、规范、常用命令 | [`CLAUDE.md`](CLAUDE.md) |
+| 查某台 Ubuntu 现在是什么配置 | [`inventory/hosts/`](inventory/hosts/) |
+| 查机器可读清单（脚本用） | [`inventory/machines.yaml`](inventory/machines.yaml) |
+| 照着做某个场景（初始化/连 SSH/装软件/部署/排障） | [`memory/`](memory/) |
+| 看 Linux 命令速查 | [`memory/linux-cheatsheet.md`](memory/linux-cheatsheet.md) |
+| 看设计与后期路线图 | [`docs/PLAN.md`](docs/PLAN.md) |
+| 看后期自动化脚本的接口约定 | [`scripts/README.md`](scripts/README.md) |
+
+## 一句话架构
+
+```
+M5 MacBook Air (本机·Claude Code)
+   └─ Homebrew → multipass → Ubuntu 实例 (无 GUI, 192.168.64.x)
+                                  ↑ 原生 ssh 运维
+```
+
+- Ubuntu 实例用 **Multipass** 装在宿主机本地，**Server 版无图形界面**
+- 运维动作**一律原生 `ssh` + Ubuntu 原生命令**（`apt` / `systemctl` / `nginx` / `journalctl`）
+- `multipass` 自带命令**只用于实例生命周期管理**（创建/查看/启停/删除）
+
+## 核心约定
+
+1. 动手前先读 `inventory/machines.yaml` 和对应台账 —— 知道现状再改
+2. 装完必验证，验证结果写回台账
+3. 台账**只记结果态**（现在是什么配置、装了什么、跑着什么），不记变更流水
+4. 危险动作（删数据/动防火墙/改 SSH 认证）先说明影响范围并等确认
+5. 密码、token、私钥**一律不落盘**进本目录
+
+## 现状
+
+- 宿主机：M5 MacBook Air / 16 GB / 512 GB / macOS 26.3，已装 Homebrew
+- Ubuntu 实例：**尚未创建**（Multipass 未安装）
+- 凭据：宿主已有 `~/.ssh/id_ed25519`，**尚未对任何实例完成公钥授权**

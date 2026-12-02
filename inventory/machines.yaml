@@ -1,0 +1,54 @@
+# Ubuntu 实例清单 —— 单一事实源（Single Source of Truth）
+#
+# 范围：只登记 Ubuntu 实例。不登记宿主机，不登记任何其它机器。
+# 维护：任何实例状态变化后立即更新本文件 + inventory/hosts/<id>.md
+# 格式：YAML，字段含义见 CLAUDE.md §11
+#
+# 状态取值：not-created | running | stopped | suspended | unknown
+
+version: 1
+updated: 2026-12-02
+
+defaults:
+  provider: multipass
+  provider_host: m5-macbook-air
+  ubuntu_version: "24.04"
+  release: server          # 无图形界面
+  network: 192.168.64.0/24  # Multipass 默认网段，宿主为 .1，实例依次 .2 .3 ...
+  ssh:
+    user: ubuntu
+    port: 22
+    method: ed25519
+    key_path: ~/.ssh/id_ed25519
+    ssh_config_alias: ""    # 对应 ~/.ssh/config 里的 Host 别名
+    host_key_fingerprint: ""
+    pubkey_authorized: false
+
+instances:
+  - id: ubuntu-01
+    name: ubuntu-01
+    status: not-created      # 还没建，首次创建后改成 running
+    role: ""                 # web / db / dev / worker / test ...
+    ip: ""                   # multipass list 看 IP 列
+    spec:
+      cpus: 2
+      memory_mb: 2048
+      disk_gb: 20
+    ssh:
+      user: ubuntu
+      port: 22
+      method: ed25519
+      key_path: ~/.ssh/id_ed25519
+      ssh_config_alias: ubuntu-01
+      host_key_fingerprint: ""
+      pubkey_authorized: false
+    created_at: ""
+    apps: []                 # {name, version, purpose, source}
+    services: []             # {name, type, port, path, unit, status, health}
+    middleware: []           # {name, version, data_dir, access}
+    open_ports: []           # 端口占用登记，避免多实例冲突
+    todos: []
+    notes: ""
+    last_verified: ""        # 最近一次实地核验时间（ISO8601）
+
+  # 新增实例时复制上面的模板块，改 id / name / 角色即可
