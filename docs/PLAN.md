@@ -61,7 +61,7 @@ Learn/ubuntu/
 | 阶段 | 内容 | 前置 | 状态 |
 |---|---|---|---|
 | **P0** | CLAUDE.md / 台账 / memory / 命令速查 | — | ✅ 完成 |
-| **P1** | 装 Multipass → 建 `ubuntu-01` → 改默认密码 → 装公钥 → 写 SSH 别名 → 跑初始化剧本 | 宿主机 `brew install --cask multipass` | ⏳ 待执行 |
+| **P1** | 装 Multipass → 建 `ubuntu-01` → `multipass exec` 引导装公钥 → 写 SSH 别名 → 跑初始化剧本 | 宿主机 `brew install --cask multipass` | 🟡 实例与 SSH 已就绪，初始化剧本待跑 |
 | **P2** | `scripts/` 五个脚本 + `Makefile` 入口 | P1 至少一台实例可连 | ⏳ 待实现（契约见 `scripts/README.md`） |
 | **P3** | 运维 Skill `~/.claude/skills/ubuntu-ops/`，把常用场景封装成可调用 Skill | P2 脚本就位 | ⏳ 待实现 |
 | **P4** | `doctor.sh` 定时巡检 + 报告 | P2 | ⏳ 待实现 |

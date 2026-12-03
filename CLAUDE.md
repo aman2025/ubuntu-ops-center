@@ -202,18 +202,18 @@ multipass set ubuntu-01 disk=40
 multipass stop ubuntu-01 && multipass start ubuntu-01
 ```
 
-### 4.3 首次登录（默认凭证）
+### 4.3 首次操作（无默认密码）
 
-Multipass 官方 Ubuntu 镜像默认用户 `ubuntu`，默认密码 `ubuntu`。
-
-> 自定义云镜像（如直接下载的 cloudimg）**没有默认密码**，只接受公钥登录；
-> 首次授权走 §3.2 的"引导例外"，用 `multipass exec` 写入公钥。
+本体系用自定义云镜像（cloudimg），**没有默认密码，只接受公钥登录**。
+公钥写入前无法用原生 `ssh`，这一段只能走 §3.2 的"引导例外"：
 
 ```bash
+# 引导例外（一次性）：公钥未写入时，用 multipass exec 进入实例
 multipass exec ubuntu-01 -- bash -lc 'sudo apt update && sudo apt -y upgrade'
 ```
 
-> ⚠️ 首次登录后**立刻**做两件事：改密码 + 装公钥（见 §5）。默认密码在这台机器上等于没锁门。
+> 首次必须先按 §5.2 用 `multipass exec` 写入公钥；公钥打通后，所有运维一律走原生 `ssh`，
+> 不再使用 `multipass exec`。
 
 ### 4.4 实例内初始化（一次性）
 
@@ -255,10 +255,8 @@ multipass import out.img new-01
 ssh-keygen -lf ~/.ssh/id_ed25519.pub
 
 # 2) 首次把公钥装上去
-#    官方 Multipass 镜像：用户 ubuntu / 密码 ubuntu，可直接 ssh-copy-id
-ssh-copy-id -i ~/.ssh/id_ed25519.pub ubuntu@<IP>
-#    自定义云镜像（无密码登录）：走 §3.2"引导例外"，用 multipass exec 写入
-#    multipass exec ubuntu-01 -- bash -c 'mkdir -p ~/.ssh; chmod 700 ~/.ssh; echo "<公钥内容>" >> ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys'
+#    本体系用自定义云镜像（无默认密码），只能走 §3.2"引导例外"，用 multipass exec 写入
+multipass exec ubuntu-01 -- bash -c 'mkdir -p ~/.ssh; chmod 700 ~/.ssh; echo "<公钥内容>" >> ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys'
 
 # 3) 验证免密
 ssh -o BatchMode=yes ubuntu@<IP> 'echo OK; hostname; uptime'

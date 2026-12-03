@@ -107,7 +107,8 @@ multipass console ubuntu-01     # 宿主执行
 **公钥授权（宿主执行）**：
 
 ```bash
-ssh-copy-id -i ~/.ssh/id_ed25519.pub ubuntu@<IP>
+# 本体系用自定义云镜像（无默认密码），引导例外：用 multipass exec 写入公钥
+multipass exec ubuntu-01 -- bash -c 'mkdir -p ~/.ssh; chmod 700 ~/.ssh; echo "<公钥内容>" >> ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys'
 ssh -o BatchMode=yes ubuntu@<IP> 'echo OK && whoami'
 ```
 

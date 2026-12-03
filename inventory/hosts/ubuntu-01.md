@@ -31,9 +31,9 @@
 | 默认密码 | 自定义云镜像无默认密码，只接受公钥登录 |
 
 ```bash
-# 填好真实 IP 后执行（宿主上）
-ssh-copy-id -i ~/.ssh/id_ed25519.pub ubuntu@<IP>
-ssh -o BatchMode=yes ubuntu@<IP> 'echo OK && hostname'
+# 无默认密码，公钥经 multipass exec 引导写入（引导例外，宿主上执行）
+multipass exec ubuntu-01 -- bash -c 'mkdir -p ~/.ssh; chmod 700 ~/.ssh; echo "<公钥内容>" >> ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys'
+ssh -o BatchMode=yes ubuntu-01 'echo OK && hostname'
 ```
 
 ## 3. 已装软件
@@ -70,8 +70,7 @@ ssh -o BatchMode=yes ubuntu@<IP> 'echo OK && hostname'
 
 - [x] 装 Multipass：`brew install --cask multipass`（实际用官方 pkg 1.17.2 安装）
 - [x] 建实例：本地镜像 + `file://` 创建，规格 2C/4G/20G
-- [ ] 改默认密码（不适用：自定义云镜像无默认密码）
-- [x] 装公钥 + 写 SSH 别名（2026-12-03）
+- [x] 公钥授权：无默认密码，经 `multipass exec` 引导写入（2026-12-03）
 - [ ] 跑 `memory/system-init.md` 初始化
 - [ ] 采集软件 / 服务 / 端口，**先问用户**再回填本文件和 `machines.yaml`
 
