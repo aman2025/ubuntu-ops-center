@@ -89,26 +89,27 @@ tar czf /tmp/app-$VERSION.tar.gz dist package.json .env.example
 scp /tmp/app-$VERSION.tar.gz ubuntu-01:/tmp/
 ```
 
-### 3.3 实例：解包 + 切软链
+### 3.3 实例：解包 → 切软链 → 重启 → 断言（一次 ssh 做完）
 
 ```bash
-ssh ubuntu-01 "set -e; \
-  APP=<app>; \
-  R=/opt/apps/\$APP/releases/$VERSION; \
-  mkdir -p \$R && \
-  tar xzf /tmp/app-$VERSION.tar.gz -C \$R && \
-  echo '$VERSION-$SHA' > \$R/VERSION && \
-  ln -sfn \$R /opt/apps/\$APP/current && \
-  rm -f /tmp/app-$VERSION.tar.gz"
+# 注意：/tmp/app-$VERSION.tar.gz 已在 3.2 上传；这里的 $VERSION / $SHA 是宿主侧变量
+cat > /tmp/release.sh <<EOS
+set -euo pipefail
+APP=<app>
+R=/opt/apps/\$APP/releases/$VERSION
+mkdir -p "\$R"
+tar xzf /tmp/app-$VERSION.tar.gz -C "\$R"
+echo '$VERSION-$SHA' > "\$R/VERSION"
+ln -sfn "\$R" /opt/apps/\$APP/current
+rm -f /tmp/app-$VERSION.tar.gz
 
-ssh ubuntu-01 'ls -l /opt/apps/<app>/current && cat /opt/apps/<app>/current/VERSION'
-```
-
-### 3.4 重启 + 健康检查
-
-```bash
-ssh ubuntu-01 'sudo systemctl restart <app> && sleep 3 && systemctl is-active <app>'
-ssh ubuntu-01 'curl -fsS http://127.0.0.1:<port>/healthz'
+# 断言：任何一步失败 → 非零退出 → 本命令整体失败 → 回滚
+sudo systemctl restart \$APP
+sleep 3
+systemctl is-active --quiet \$APP
+curl -fsS http://127.0.0.1:<port>/healthz
+EOS
+ssh ubuntu-01 'bash -s' < /tmp/release.sh
 ```
 
 **健康检查不通过 → 立刻回滚**（见 §5）。

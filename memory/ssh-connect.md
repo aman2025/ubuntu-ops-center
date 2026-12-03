@@ -171,6 +171,40 @@ multipass console ubuntu-01
 
 ---
 
+## 8. 远端执行模型（重要）
+
+**每条 `ssh host 'cmd'` 都是一条全新的远程 shell，命令结束就销毁。**
+所以远端没有"上次在哪"、没有残留的环境变量、没有已激活的 venv。
+本机终端里 `cd testcli` 之后再敲命令还在 `testcli`，在 Claude Code 里**不会**。
+
+正确做法：**一条命令里把现场重建出来**。
+
+```bash
+# 短命令：单引号 + && 串
+ssh ubuntu-01 'cd /opt/apps/myapp/current && npm ci && npm run build'
+
+# 多步：写成本地脚本，整段送过去（最清晰）
+cat > /tmp/run.sh <<'EOS'
+set -euo pipefail
+echo "who=$(whoami)@$(hostname) time=$(date -Is)"   # 探测
+cd /opt/apps/myapp/current                          # 动作
+npm ci && npm run build
+sudo systemctl restart myapp                        # 断言
+systemctl is-active --quiet myapp
+curl -fsS http://127.0.0.1:3000/healthz
+EOS
+ssh ubuntu-01 'bash -s' < /tmp/run.sh
+```
+
+要点：
+
+- **不要拆成多条 ssh**：拆开就没有"当前状态"了，前一条的 `cd` 下一条看不见
+- `set -euo pipefail` 是"会话上下文"的替代品：出错立刻停，返回非零码
+- 多行脚本更清晰时，用 `ssh ubuntu-01 'bash -s' < ./script.sh`
+- **不用 tmux/screen 保会话**：重启即灭，而且抓输出拿不到退出码
+
+---
+
 ## 完成后回写清单
 
 - [ ] `inventory/machines.yaml`：`pubkey_authorized`、`host_key_fingerprint`、`ssh_config_alias`

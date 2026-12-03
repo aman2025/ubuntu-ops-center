@@ -55,7 +55,7 @@ apt 发行版仓库  >  snap  >  官方 PPA / 上游源  >  官方二进制 / �
 ```bash
 sudo apt install -y build-essential cmake pkg-config \
   curl wget git rsync aria2 \
-  vim tmux tree htop jq unzip zip \
+  vim tree htop jq unzip zip \
   net-tools lsof chrony
 ```
 
@@ -178,7 +178,7 @@ echo "deb [signed-by=/etc/apt/keyrings/<name>.gpg] <repo-url> <suite> main" \
 ## 4. 批量装 + 收集清单
 
 ```bash
-PKGS="nginx git vim tmux htop tree jq rsync"
+PKGS="nginx git vim htop tree jq rsync"
 sudo DEBIAN_FRONTEND=noninteractive apt install -y $PKGS
 
 # 装完列出全部包及版本（用于回写台账）

@@ -36,6 +36,8 @@ make doctor                   # 全量巡检
 
 ```bash
 scripts/remote.sh <instance-id> <command...>
+scripts/remote.sh --dir <远端目录> <instance-id> <command...>   # 先 cd 再执行
+scripts/remote.sh --script <本地脚本> <instance-id>              # 整个脚本一次送过去
 ```
 
 **行为约定**：
@@ -47,6 +49,8 @@ scripts/remote.sh <instance-id> <command...>
 5. 日志落盘：`logs/YYYY-MM-DD/<instance-id>-<HHMMSS>.log`
    - 含：时间戳、实例 id、命令、退出码、stdout、stderr
 6. **不吞错误**：stderr 原样输出到终端
+7. **无状态**：不记"上次在哪个目录"。要 cd 就 `--dir` 显式给；多步就 `--script` 整段送
+8. `--dir` 等价于远端 `cd <dir> && <command>`，并加 `set -euo pipefail`
 
 **环境变量**：
 - `REMOTE_TIMEOUT`（默认 `120`）—— 单条命令超时秒数
@@ -92,7 +96,7 @@ scripts/bootstrap.sh <instance-id>
 
 **执行内容**（与 `memory/system-init.md` 保持一致）：
 1. 系统更新：`apt update && apt -y upgrade`
-2. 基础工具：build-essential curl wget git vim tmux tree htop jq rsync ufw fail2ban
+2. 基础工具：build-essential curl wget git vim tree htop jq rsync ufw fail2ban
 3. 时区/主机名/NTP
 4. 用户与 sudo、SSH 配置（**改前备份 + `sshd -t` 校验 + 保留会话**，见 CLAUDE.md §5.3）
 5. 防火墙 ufw：放行 22

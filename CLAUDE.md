@@ -39,6 +39,8 @@ Learn/ubuntu/
 6. **危险动作先确认**：删数据、删用户、动防火墙、改 SSH 认证、改端口、清磁盘、
    `rm -rf` 任意路径 —— 一律先说明影响范围并等用户确认，再执行。
 7. **失败不静默**：命令失败就把错误原文带出来，不要重试掩盖、不要"应该没问题了"。
+8. **远端无状态，不依赖"上次的位置"**：每条远程命令都必须**显式**给出目标目录、目标服务名，
+   不假设 shell 还停在某个目录、不假设上一条命令留下的环境还在。详见 §3.4。
 
 ---
 
@@ -77,7 +79,7 @@ Learn/ubuntu/
   Keynote / Kiro / Mos / Notion / Numbers / QQ / Safari / VS Code Insiders / iMovie / iShot /
   oMLX / GarageBand
 - **未装（Ubuntu 方案需要装）**：`multipass`
-- 未装但常用：`wget` `tmux` `tree` `htop` `go` `rustc` `cmake` `docker`
+- 未装但常用：`wget` `tree` `htop` `go` `rustc` `cmake` `docker`
 
 ---
 
@@ -116,6 +118,50 @@ Learn/ubuntu/
 - 实例**默认只能被宿主访问**，局域网其他机器不可直连
 - 需要局域网直连时用桥接模式启动：`multipass launch --name <n> --network bridged <image>`
 - 实例 IP 用 `multipass list`（看 IP 列）或实例内 `ip -4 addr show` 确认
+
+### 3.4 远端执行模型（一次 ssh = 一个事务）
+
+**为什么要这样**：`ssh host 'cmd'` 每次都是一条全新的远程 shell，命令结束就没了。
+所以 Ubuntu 那边**没有"上次在哪"**，也没有残留的环境变量或已激活的 venv。
+
+这意味着：**Ubuntu 是无状态的，Claude Code 是唯一记得上下文的一方。**
+
+不要试图去"保持远端会话"（tmux 之类的方案已否决，见 §12）。正确做法是**一条命令里自己把现场重建出来**。
+
+**短命令：直接单引号，`&&` 串起来**
+
+```bash
+ssh ubuntu-01 'cd /opt/apps/myapp/current && npm ci && npm run build'
+```
+
+**多步操作：写成脚本整段送过去（推荐，最好读）**
+
+```bash
+cat > /tmp/deploy.sh <<'EOS'
+set -euo pipefail
+
+# ① 探测：只读，现场取真值
+echo "who=$(whoami)@$(hostname) time=$(date -Is)"
+
+# ② 动作：显式 cd 到目标目录
+cd /opt/apps/myapp/current
+npm ci && npm run build
+
+# ③ 断言：失败就非零退出
+sudo systemctl restart myapp
+systemctl is-active --quiet myapp
+curl -fsS http://127.0.0.1:3000/healthz
+EOS
+
+ssh ubuntu-01 'bash -s' < /tmp/deploy.sh
+```
+
+三条规矩：
+
+1. **探测 / 动作 / 断言写在同一次 ssh 里**。分开执行就没有"当前状态"了。
+2. **`set -euo pipefail` 代替会话上下文**：任何一步失败立刻中止并返回非零码。
+3. **目标目录、服务名显式写死**，不靠约定去猜。
+
 
 ---
 
@@ -164,7 +210,7 @@ ssh ubuntu@<IP> 'bash -s' < memory/system-init.md
 ```
 
 `memory/system-init.md` 含：时区/主机名、`ubuntu` 用户 sudo、`fail2ban`、
-`ufw` 防火墙（放行 22）、`tmux htop tree jq` 等基础工具、自动安全更新。
+`ufw` 防火墙（放行 22）、`htop tree jq` 等基础工具、自动安全更新。
 
 ### 4.5 镜像与实例管理速查
 
@@ -309,7 +355,7 @@ systemctl is-active <svc>          # 期望输出：active
 |---|---|
 | 基础编译 | `sudo apt install -y build-essential cmake pkg-config` |
 | 传输/下载 | `sudo apt install -y curl wget rsync aria2` |
-| 编辑/终端 | `sudo apt install -y vim tmux tree htop` |
+| 编辑/终端 | `sudo apt install -y vim tree htop` |
 | 工具 | `sudo apt install -y jq net-tools lsof unzip zip` |
 | 运维 | `sudo apt install -y ufw fail2ban chrony` |
 | Nginx | `sudo apt install -y nginx` |
@@ -347,18 +393,21 @@ systemctl is-active <svc>          # 期望输出：active
 npm ci && npm run build
 tar czf app.tar.gz dist package.json
 
-# ② 上传并解到新 release 目录
+# ② 上传
 scp app.tar.gz ubuntu-01:/tmp/
-ssh ubuntu-01 'set -e; \
-  R=/opt/apps/myapp/releases/$(date +%Y%m%d-%H%M%S); \
-  mkdir -p $R && tar xzf /tmp/app.tar.gz -C $R && \
-  ln -sfn $R /opt/apps/myapp/current'
 
-# ③ 重启服务
-ssh ubuntu-01 'sudo systemctl restart myapp && sleep 2 && systemctl is-active myapp'
-
-# ④ 健康检查（不通过就回滚：ln -sfn 上一版 releases/xxx current && restart）
-ssh ubuntu-01 'curl -fsS http://127.0.0.1:3000/healthz'
+# ③ 解包 → 切软链 → 重启 → 断言，一步做完（一次 ssh = 一个事务）
+cat > /tmp/release.sh <<'EOS'
+set -euo pipefail
+R=/opt/apps/myapp/releases/$(date +%Y%m%d-%H%M%S)
+mkdir -p "$R" && tar xzf /tmp/app.tar.gz -C "$R"
+ln -sfn "$R" /opt/apps/myapp/current
+sudo systemctl restart myapp
+systemctl is-active --quiet myapp
+curl -fsS http://127.0.0.1:3000/healthz
+EOS
+ssh ubuntu-01 'bash -s' < /tmp/release.sh
+# 任一步失败 → 整体非零退出 → 走回滚（见 §7.5）
 ```
 
 **systemd unit 模板**（`/etc/systemd/system/myapp.service`）：
@@ -397,10 +446,13 @@ npm ci && npm run build
 
 # ② 同步产物到 release 目录
 rsync -avz --delete dist/ ubuntu-01:/opt/apps/myapp-web/releases/20261202-143000/
-ssh ubuntu-01 'ln -sfn /opt/apps/myapp-web/releases/20261202-143000 /opt/apps/myapp-web/current'
 
-# ③ nginx 校验并重载
-ssh ubuntu-01 'sudo nginx -t && sudo systemctl reload nginx'
+# ③ 切软链 → 校验 nginx → 重载，一步做完
+ssh ubuntu-01 'set -euo pipefail; \
+  ln -sfn /opt/apps/myapp-web/releases/20261202-143000 /opt/apps/myapp-web/current; \
+  sudo nginx -t; \
+  sudo systemctl reload nginx; \
+  curl -fsS -o /dev/null -w "%{http_code}\n" http://127.0.0.1/'
 ```
 
 **nginx 静态站模板**：
@@ -505,19 +557,38 @@ ssh ubuntu-01 'ln -sfn /opt/apps/myapp/releases/<上一版> /opt/apps/myapp/curr
 
 ## 11. 台账维护规则
 
-台账只回答一个问题：**这台 Ubuntu 现在是什么状态？**
+### 11.1 只记"重启后依然成立"的事
 
-每台实例必须记录：
+台账的唯一标准：**Ubuntu 重启之后，这条信息还对不对？**
+对的才写，不对的（会话态）一律不写。
 
-1. **基本配置**：id、名称、Ubuntu 版本、CPU/内存/磁盘、IP、状态、创建时间
+| 可以写 ✅ | 不要写 ❌ |
+|---|---|
+| 装了什么包、什么版本 | 当前 shell 在哪个目录 |
+| 服务是否 `enabled`（开机自启） | 服务此刻是 running 还是 stopped |
+| systemd unit 的 `ExecStart` / `WorkingDirectory` | 进程 PID、内存占用、负载 |
+| 端口规划、健康检查地址 | 当前谁连着、连了几个会话 |
+| 目录规范、配置文件的最终内容 | 中间过程的临时文件 |
+
+> 一句话：**运行状态现场用命令查（`systemctl status` / `curl healthz`），不要抄进台账。**
+> 抄进去了，第二天它就不准了。
+
+### 11.2 每台实例记什么
+
+1. **基本配置**：id、Ubuntu 版本、CPU/内存/磁盘、IP、创建时间
 2. **SSH**：别名、用户、端口、认证方式、公钥是否已授权、Host Key 指纹
-3. **已装应用**：名称 + 版本 + 用途 + 安装方式（apt/snap/源码）
-4. **已部署服务**：名称 + 类型 + 端口 + 目录 + systemd unit 名 + 状态 + 健康检查地址
+3. **已装应用**：名称 + 版本 + 用途 + 安装方式
+4. **已部署服务**：名称 + 端口 + 目录 + unit 名 + **是否 enabled** + 健康检查地址
 5. **数据库/中间件**：版本、数据目录、访问方式
 6. **待办 / 已知问题**
 
-**写入时机**：装软件、部署服务、扩缩容、改 IP/端口、启停服务之后，**立刻**更新。
-一次改完，别攒着。
+### 11.3 写法要求
+
+- **简洁**：一行说清，不写形容词，不写背景故事
+- **直白**：用"装了什么、跑在哪个端口"这种话，不用术语堆砌
+- **可核对**：写进去的每一条，都能用一条命令在实例上验证
+
+**写入时机**：装软件、部署服务、扩缩容、改 IP/端口之后，**立刻**更新。一次改完，别攒着。
 
 ---
 
@@ -533,3 +604,14 @@ ssh ubuntu-01 'ln -sfn /opt/apps/myapp/releases/<上一版> /opt/apps/myapp/curr
 
 **贯穿原则**：P2/P3 只是把 P0 已写清的规范**脚本化**，不引入新语义。
 规范永远先写在 `CLAUDE.md` 和 `memory/`，脚本只是它的执行体。
+
+### 12.1 已评估、明确不做
+
+| 方案 | 为什么不采用 |
+|---|---|
+| **tmux / screen 保持远端会话** | 会话重启即灭；`capture-pane` 是屏幕抓取，**拿不到退出码**，无法断言成败。需要 TTY 时用 `ssh -tt` 单次即可；长期进程用 systemd |
+| **PreToolUse hook 自动改写 ssh 命令** | 会在暗中修改命令，破坏"transcript 里看到的命令 = 实际执行的命令"。目录靠显式参数给（§3.4），不需要隐式注入 |
+| **台账记录会话态**（cwd / running / PID） | 重启即失效，违反 §11.1 |
+
+F4 巡检如果需要"长时间对话上下文"，用 `claude --bg` 起后台会话（会话记录可 `attach` / `logs`）。
+它保持的是 **Claude Code 的对话上下文**，与远端 cwd 无关——两件事不要混。
