@@ -61,8 +61,8 @@ scripts/remote.sh --script <本地脚本> <instance-id>              # 整个脚
 ## `audit.sh` —— 自动采集实例快照
 
 ```bash
-scripts/audit.sh <instance-id>          # 采集并刷新台账
-scripts/audit.sh <instance-id> --print  # 只打印，不写文件
+scripts/audit.sh <instance-id>          # 采集并打印差异（默认不写文件）
+scripts/audit.sh <instance-id> --write  # 写台账，只写新增/变化项
 ```
 
 **采集内容**（全部只读命令）：
@@ -78,9 +78,9 @@ scripts/audit.sh <instance-id> --print  # 只打印，不写文件
 | 目录 | `/opt/apps` 下的应用 | `ls -l /opt/apps` |
 
 **输出**：
-- 刷新 `inventory/hosts/<id>.md` 的"已装应用 / 已部署服务 / 中间件 / 端口占用"表
-- 同步刷新 `inventory/machines.yaml` 对应字段
-- 写 `inventory/hosts/<id>.md` 的"最近核验"时间戳
+- 默认只打印"和台账相比新增/变化了什么"，**不写文件**
+- `--write` 才写，且只写新增/变化项，已有的不重复写
+- 写之前先打印将变更的条目，脚本不替用户决定记不记
 
 **原则**：**只读，不改任何远端状态**。台账是"扫描出来的现状"，不是"配置出来的意图"。
 
@@ -111,6 +111,7 @@ scripts/bootstrap.sh <instance-id>
 scripts/install-pkg.sh <instance-id> <pkg> [<pkg>...]
 ```
 
+- **先打印包名 / 版本 / 来源 / 是否服务，等用户确认**；加 `--yes` 才真正 `apt install`
 - `apt update` → `apt install -y` → **验证 `command -v` 与 `--version`**
 - 服务类包额外 `systemctl enable --now` + `systemctl is-active` 校验
 - 结束后**自动回写台账**（调用 audit 的软件部分）

@@ -3,6 +3,9 @@
 > 适用：Multipass 刚创建的 Ubuntu 实例，第一次连上之后做一次。
 > **幂等**：重复执行不报错、不重复加行。
 > 执行位置：实例内（`ssh ubuntu-01` 之后），除非标注「宿主」。
+>
+> ⚠️ 本文含**装包**（§1/§6/§7）和**关键配置修改**（§2 主机名、§3 sudoers、§4 sshd、§5 ufw）。
+> 执行前先跟用户说明这一段要改什么，**逐段确认**，不要一口气跑完。
 
 ---
 
@@ -185,6 +188,9 @@ sudo -n true && echo "sudo nopasswd OK"
 
 把输出整理进 `inventory/hosts/<id>.md` 的「已装应用 / 已部署服务 / 端口占用」，并同步
 `inventory/machines.yaml` 的 `apps` / `services` / `open_ports` / `last_verified`。
+
+> 写之前先问用户"准备记这几条"。初始化时装的包很多，**只记用户会用到的和占端口的**，
+> 不要把一个 `dpkg -l` 全抄进去。
 
 ---
 

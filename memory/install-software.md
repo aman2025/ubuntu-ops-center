@@ -5,6 +5,18 @@
 
 ---
 
+## 0. 先问，同意再装
+
+装之前先向用户报：
+
+- **包名 + 来源**（apt / snap / 上游源）
+- **用途**（为什么需要）
+- **是不是服务**（要不要 `enable --now`、会不会占端口）
+
+用户说"装"才继续。只查版本不用问：`apt-cache policy <pkg>` / `apt search <关键字>`。
+
+---
+
 ## 1. 五步标准流程
 
 ```bash
@@ -203,12 +215,14 @@ sudo apt autoremove          # 清理不再需要的依赖
 - **不装来路不明的包**：`sudo apt install <随机名>` 之前先 `apt-cache policy` 看来源
 - **不执行来源不明的 `curl | bash`**：先 `curl -fsSL -o /tmp/i.sh` 落盘，读一遍再执行
 - **不全局装 pip 包**、**不全局装 npm 包**
-- **装完必验证**，版本号写进台账
+- **装完必验证**，版本号记下来（写进台账前先问用户）
 - **服务类包装完必须 `enable --now`** 并 `is-active` 校验
 
 ---
 
 ## 完成后回写清单
+
+> 先问用户"准备记这几条"，同意后再写。台账里已有的、没变化的不要重复记。
 
 - [ ] `inventory/machines.yaml` → `apps`（name / version / purpose / source）
 - [ ] `inventory/hosts/<id>.md` → 第 3 节「已装应用」表

@@ -32,15 +32,19 @@ Learn/ubuntu/
    知道"现在是什么状态"，再决定"改成什么状态"。
 3. **一次只改一件事，改完立刻验证**。验证 = 有明确成功判据的命令（`systemctl is-active`、
    `curl -fsS http://127.0.0.1:PORT/healthz`、版本号），不是"看着像好了"。
-4. **结果必须回写台账**：装了什么软件、部署了什么服务、IP/端口/账号变了，
-   立刻更新 `inventory/machines.yaml` + `inventory/hosts/<id>.md` + `inventory/hosts/<id>.md` 的"变更要点"段。
+4. **回写台账前先问**：有新事实（装了什么、部署了什么、端口变了）时，
+   先列一句"准备记：……"，用户同意后再更新 `inventory/machines.yaml` + `inventory/hosts/<id>.md`。
+   重复的、现场能查到的一律不记（详见 §11.4）。
 5. **台账只记结果，不记流水**。不写"谁在什么时候敲了哪条命令"的变更日志，
    只写"现在这台机器是什么配置、装了什么、跑着什么"。
-6. **危险动作先确认**：删数据、删用户、动防火墙、改 SSH 认证、改端口、清磁盘、
-   `rm -rf` 任意路径 —— 一律先说明影响范围并等用户确认，再执行。
+6. **危险动作和关键配置先确认**：删数据、删用户、动防火墙、改 SSH 认证、改端口、
+   改 `/etc/fstab` / systemd unit / apt 源 / 主机名、清磁盘、`rm -rf` 任意路径 ——
+   一律先说清"改什么、影响谁、怎么回滚"，等用户确认再执行。
 7. **失败不静默**：命令失败就把错误原文带出来，不要重试掩盖、不要"应该没问题了"。
 8. **远端无状态，不依赖"上次的位置"**：每条远程命令都必须**显式**给出目标目录、目标服务名，
    不假设 shell 还停在某个目录、不假设上一条命令留下的环境还在。详见 §3.4。
+9. **装软件前先问**：`apt install` / `snap install` / 上游脚本之前，先报
+   包名 + 来源 + 用途 + 是否服务，用户同意再装。只查版本（`apt-cache policy`）不用问。详见 §6.0。
 
 ---
 
@@ -75,9 +79,6 @@ Learn/ubuntu/
 
 **宿主软件现状**
 
-- 已装：Alfred 5 / Bartender 6 / BetterDisplay / Clash Verge / Google Chrome / InputLeap /
-  Keynote / Kiro / Mos / Notion / Numbers / QQ / Safari / VS Code Insiders / iMovie / iShot /
-  oMLX / GarageBand
 - **未装（Ubuntu 方案需要装）**：`multipass`
 - 未装但常用：`wget` `tree` `htop` `go` `rustc` `cmake` `docker`
 
@@ -311,6 +312,17 @@ rsync -avz --progress src/ ubuntu-01:/opt/apps/app/   # 增量同步（部署首
 ---
 
 ## 6. Ubuntu 内软件安装规范（只针对 Ubuntu）
+
+### 6.0 装之前先问（硬性）
+
+每次安装前先向用户报三件事，得到"装"的答复再动手：
+
+1. **包名 + 来源**：apt / snap / 上游源
+2. **用途**：一句话说清为什么需要它
+3. **是不是服务**：要不要 `enable --now`，会不会占端口
+
+用户同意后才 `apt install`。**只查版本不用问**（`apt-cache policy <pkg>`、`apt search`）。
+不同意就停，不要换个包名接着装。
 
 ### 6.1 来源优先级
 
@@ -589,6 +601,20 @@ ssh ubuntu-01 'ln -sfn /opt/apps/myapp/releases/<上一版> /opt/apps/myapp/curr
 - **可核对**：写进去的每一条，都能用一条命令在实例上验证
 
 **写入时机**：装软件、部署服务、扩缩容、改 IP/端口之后，**立刻**更新。一次改完，别攒着。
+
+### 11.4 写入前先问
+
+**不要自动回写。** 每次发现新事实，先说一句：
+
+> 准备记：已装 nginx 1.24.0（apt，开机自启）
+
+用户点头再改文件。以下情况**不问，直接跳过**：
+
+- 台账里已经有，且这次没变化
+- 一眼就能现场查到的（`systemctl status` 的输出、当前内存用量、当前负载）
+- 过程细节（这次跑了几条命令、花了多久、中间试错了什么）
+
+目的：台账只留**新增的、重要的、长期有效**的事实，不堆重复内容，保持干净可维护。
 
 ---
 
