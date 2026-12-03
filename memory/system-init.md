@@ -30,7 +30,7 @@ sudo DEBIAN_FRONTEND=noninteractive apt -y upgrade
 sudo DEBIAN_FRONTEND=noninteractive apt install -y \
   build-essential cmake pkg-config \
   curl wget git rsync aria2 \
-  vim tmux tree htop jq unzip zip \
+  vim tree htop jq unzip zip \
   net-tools lsof chrony \
   ufw fail2ban
 ```
@@ -38,7 +38,7 @@ sudo DEBIAN_FRONTEND=noninteractive apt install -y \
 **验证**：
 
 ```bash
-for c in git curl wget tmux tree htop jq rsync; do
+for c in git curl wget tree htop jq rsync; do
   printf "%-8s " "$c"; command -v "$c" >/dev/null && echo OK || echo MISSING
 done
 ```

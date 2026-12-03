@@ -2,6 +2,19 @@
 
 > 面向 Ubuntu 实例。按症状分类，每条都给出**排查顺序**和**判据**。
 
+**怎么执行**：下面的命令都跑在实例里。在宿主上执行时，整块放进一条 ssh：
+
+```bash
+cat > /tmp/check.sh <<'EOS'
+systemctl status myapp
+journalctl -u myapp -n 100 --no-pager
+ss -tulnp | grep 3000
+EOS
+ssh ubuntu-01 'bash -s' < /tmp/check.sh
+```
+
+不要一条一条开 ssh——那样"上一次的输出"下一条就看不到了。
+
 ---
 
 ## 0. 通用排查顺序

@@ -65,13 +65,19 @@ ssh ubuntu-01 "sudo mkdir -p /opt/apps/<app>-web/releases/$VERSION && \
 rsync -avz --delete --exclude '.git' --exclude 'node_modules' \
   dist/ ubuntu-01:/opt/apps/<app>-web/releases/$VERSION/
 
-# 3.2 切软链（原子）
-ssh ubuntu-01 "ln -sfn /opt/apps/<app>-web/releases/$VERSION /opt/apps/<app>-web/current && \
-               ls -l /opt/apps/<app>-web/current"
-
-# 3.3 校验 nginx 配置并重载
-ssh ubuntu-01 'sudo nginx -t && sudo systemctl reload nginx'
+# 3.2 切软链 → 校验 nginx → 重载 → 断言，一次 ssh 做完
+cat > /tmp/frontend.sh <<EOS
+set -euo pipefail
+ln -sfn /opt/apps/<app>-web/releases/$VERSION /opt/apps/<app>-web/current
+ls -l /opt/apps/<app>-web/current
+sudo nginx -t
+sudo systemctl reload nginx
+curl -fsS -o /dev/null -w 'http=%{http_code}\n' http://127.0.0.1/
+EOS
+ssh ubuntu-01 'bash -s' < /tmp/frontend.sh
 ```
+
+> `mkdir` 和 `rsync` 之间必须分开执行（rsync 从宿主发起），这是唯一拆开的地方。
 
 > `ln -sfn` 是原子操作：`current` 瞬间指向新版本，没有中间态，**不需要停服**。
 

@@ -4,10 +4,16 @@
 # 维护：任何实例状态变化后立即更新本文件 + inventory/hosts/<id>.md
 # 格式：YAML，字段含义见 CLAUDE.md §11
 #
-# 状态取值：not-created | running | stopped | suspended | unknown
+# 记录原则：只记"重启后依然成立"的持久态。
+#   装机配置、已装软件、开机自启(enable)、端口规划 → 记
+#   此刻是否 running、PID、负载、当前目录       → 不记，现场用命令查
+#
+# status 取值（只表示实例是否已创建）：
+#   not-created | created | deleted
+#   实例此刻跑没跑用 `multipass list` 现场看，不写这里
 
 version: 1
-updated: 2026-12-02
+updated: 2026-12-03
 
 defaults:
   provider: multipass
@@ -27,12 +33,12 @@ defaults:
 instances:
   - id: ubuntu-01
     name: ubuntu-01
-    status: not-created      # 还没建，首次创建后改成 running
+    status: not-created      # 还没建；建好后改成 created
     role: ""                 # web / db / dev / worker / test ...
     ip: ""                   # multipass list 看 IP 列
     spec:
       cpus: 2
-      memory_mb: 2048
+      memory_mb: 4096
       disk_gb: 20
     ssh:
       user: ubuntu
@@ -44,7 +50,7 @@ instances:
       pubkey_authorized: false
     created_at: ""
     apps: []                 # {name, version, purpose, source}
-    services: []             # {name, type, port, path, unit, status, health}
+    services: []             # {name, port, path, unit, enabled, health}  enabled=开机自启 true/false
     middleware: []           # {name, version, data_dir, access}
     open_ports: []           # 端口占用登记，避免多实例冲突
     todos: []
