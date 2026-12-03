@@ -20,7 +20,7 @@ defaults:
   provider_host: m5-macbook-air
   ubuntu_version: "24.04"
   release: server          # 无图形界面
-  network: 192.168.64.0/24  # Multipass 默认网段，宿主为 .1，实例依次 .2 .3 ...
+  network: 192.168.252.0/24 # 实测网段（multipass 1.17.2/macOS 26.3）；实例 .2 起
   ssh:
     user: ubuntu
     port: 22
@@ -33,9 +33,9 @@ defaults:
 instances:
   - id: ubuntu-01
     name: ubuntu-01
-    status: not-created      # 还没建；建好后改成 created
+    status: created          # not-created | created | deleted
     role: ""                 # web / db / dev / worker / test ...
-    ip: ""                   # multipass list 看 IP 列
+    ip: "192.168.252.2"      # multipass list 看 IP 列
     spec:
       cpus: 2
       memory_mb: 4096
@@ -46,15 +46,15 @@ instances:
       method: ed25519
       key_path: ~/.ssh/id_ed25519
       ssh_config_alias: ubuntu-01
-      host_key_fingerprint: ""
-      pubkey_authorized: false
-    created_at: ""
+      host_key_fingerprint: "SHA256:TRNx3wHFNws5gb/VE/o7NfPF7vT78jaj1ksrjpKcuig"
+      pubkey_authorized: true
+    created_at: "2026-12-03T15:20:34+08:00"
     apps: []                 # {name, version, purpose, source}
     services: []             # {name, port, path, unit, enabled, health}  enabled=开机自启 true/false
     middleware: []           # {name, version, data_dir, access}
     open_ports: []           # 端口占用登记，避免多实例冲突
     todos: []
-    notes: ""
-    last_verified: ""        # 最近一次实地核验时间（ISO8601）
+    notes: "镜像取自 USTC 镜像站 noble-server-cloudimg-arm64.img，sha256 与官方一致；image hash 50e24e1f；系统 Ubuntu 24.04.5 LTS"
+    last_verified: "2026-12-03T15:20:34+08:00"  # 最近一次实地核验时间（ISO8601）
 
   # 新增实例时复制上面的模板块，改 id / name / 角色即可

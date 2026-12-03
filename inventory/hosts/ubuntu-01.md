@@ -1,6 +1,6 @@
 # ubuntu-01
 
-> 第一台 Ubuntu 实例。**尚未创建**（宿主还没装 Multipass）。
+> 第一台 Ubuntu 实例。**已创建**（2026-12-03）。
 > 本文件也是新实例的模板：复制后改 id、IP 即可。
 
 **记录原则**：只写"重启后依然成立"的事实。运行状态请现场用命令查，不要抄进来。
@@ -11,24 +11,24 @@
 | 项 | 值 |
 |---|---|
 | id | `ubuntu-01` |
-| 状态 | `not-created` |
+| 状态 | `created` |
 | 用途 | （待定：web / db / dev / worker / 测试） |
 | 承载方式 | Multipass，装在宿主机 M5 MacBook Air 上 |
-| 系统 | Ubuntu 24.04 LTS Server（无桌面） |
+| 系统 | Ubuntu 24.04.5 LTS Server（无桌面） |
 | 配置 | 2 核 / 4096 MB / 20 GB |
-| IP | （待填，Multipass 默认网段 `192.168.64.0/24`） |
-| 创建时间 | （待填） |
+| IP | `192.168.252.2`（实测网段 `192.168.252.0/24`） |
+| 创建时间 | 2026-12-03 15:20（+08:00） |
 
 ## 2. SSH
 
 | 项 | 值 |
 |---|---|
 | 别名 | `ubuntu-01`（写在宿主 `~/.ssh/config`） |
-| 登录 | `ubuntu@<IP>`，端口 22 |
+| 登录 | `ubuntu@192.168.252.2`，端口 22 |
 | 认证 | ed25519 密钥，复用宿主 `~/.ssh/id_ed25519` |
-| 公钥已授权 | ❌ 否 |
-| Host Key 指纹 | （待填） |
-| 默认密码 | 官方镜像默认 `ubuntu` → **首次登录后立刻改掉并装公钥** |
+| 公钥已授权 | ✅ 是（2026-12-03，经 `multipass exec` 引导写入） |
+| Host Key 指纹 | `SHA256:TRNx3wHFNws5gb/VE/o7NfPF7vT78jaj1ksrjpKcuig` |
+| 默认密码 | 自定义云镜像无默认密码，只接受公钥登录 |
 
 ```bash
 # 填好真实 IP 后执行（宿主上）
@@ -68,11 +68,10 @@ ssh -o BatchMode=yes ubuntu@<IP> 'echo OK && hostname'
 
 ## 7. 待办
 
-- [ ] 装 Multipass：`brew install --cask multipass`
-- [ ] 建实例：`multipass launch --name ubuntu-01 24.04`
-- [ ] 扩容并重启生效
-- [ ] 改默认密码
-- [ ] 装公钥 + 写 SSH 别名
+- [x] 装 Multipass：`brew install --cask multipass`（实际用官方 pkg 1.17.2 安装）
+- [x] 建实例：本地镜像 + `file://` 创建，规格 2C/4G/20G
+- [ ] 改默认密码（不适用：自定义云镜像无默认密码）
+- [x] 装公钥 + 写 SSH 别名（2026-12-03）
 - [ ] 跑 `memory/system-init.md` 初始化
 - [ ] 采集软件 / 服务 / 端口，**先问用户**再回填本文件和 `machines.yaml`
 
@@ -80,4 +79,6 @@ ssh -o BatchMode=yes ubuntu@<IP> 'echo OK && hostname'
 
 > 只记"和最初配置不一样的地方"，不写操作流水。
 
-- （暂无）
+- 镜像：USTC 镜像站 `noble-server-cloudimg-arm64.img`，sha256 与官方一致（`50e24e1f...`）
+- 实测网段 `192.168.252.0/24`
+- Multipass 1.17.2；默认镜像索引拉取超时 10s，会回落到缓存

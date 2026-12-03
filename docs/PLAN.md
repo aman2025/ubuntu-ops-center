@@ -26,7 +26,7 @@
 | 决策 | 选择 | 否决的替代方案 | 原因 |
 |---|---|---|---|
 | Ubuntu 承载方式 | **Multipass（Server 无 GUI）** | UTM / VMware Fusion / VirtualBox / Docker | UTM 图形友好但 CLI 脚本化弱；VMware/Fusion 授权与体积重；Docker 隔离弱、不是真 VM。Multipass 有 `multipass` CLI 且天然无 GUI，适合纯 SSH 运维 |
-| 运维入口 | **原生 `ssh` + Ubuntu 原生命令** | `multipass ssh` / `multipass exec` | 自带命令不产生可审计的登录记录、无法复用 `~/.ssh/config` 跳板与密钥策略。`multipass` 命令仅限实例生命周期管理 |
+| 运维入口 | **原生 `ssh` + Ubuntu 原生命令** | `multipass ssh` / `multipass exec` | 自带命令不产生可审计的登录记录、无法复用 `~/.ssh/config` 跳板与密钥策略。`multipass` 命令仅限实例生命周期管理；唯一例外是公钥尚未写入时的引导（见 CLAUDE.md §3.2） |
 | 台账形态 | **结果态**（现在是什么配置/装了什么/跑着什么） | 变更流水 / CHANGELOG | 流水信息量大、可读性差，实际排查时用不上。变更要点只在单台台账里留一小段 |
 | 台账范围 | **只记 Ubuntu 实例** | 连带记录宿主机和其它机器 | 混入无关机器会让台账失焦，也容易被误当成待运维目标 |
 | 事实源 | **`machines.yaml`（机器可读）** | 只用 markdown 台账 | Markdown 是给人看的，脚本无法消费；YAML 是给机器看的，Markdown 由它派生 |

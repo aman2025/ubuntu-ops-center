@@ -18,7 +18,7 @@ Claude Code 的运维大脑。**所有 Ubuntu 的安装、连接、部署、运�
 
 ```
 M5 MacBook Air (本机·Claude Code)
-   └─ Homebrew → multipass → Ubuntu 实例 (无 GUI, 192.168.64.x)
+   └─ Homebrew → multipass → Ubuntu 实例 (无 GUI, 192.168.252.x)
                                   ↑ 原生 ssh 运维
 ```
 

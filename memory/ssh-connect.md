@@ -20,9 +20,11 @@
 # ① 确认密钥指纹（记录下来，用于和实例侧比对）
 ssh-keygen -lf ~/.ssh/id_ed25519.pub
 
-# ② 首次用密码登录并安装公钥
-#    Multipass 官方镜像默认：用户 ubuntu / 密码 ubuntu
+# ② 首次把公钥装上去
+#    官方 Multipass 镜像：用户 ubuntu / 密码 ubuntu
 ssh-copy-id -i ~/.ssh/id_ed25519.pub ubuntu@<IP>
+#    自定义云镜像（无密码登录）：引导例外，用 multipass exec 写入
+#    multipass exec ubuntu-01 -- bash -c 'mkdir -p ~/.ssh; chmod 700 ~/.ssh; echo "<公钥内容>" >> ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys'
 
 # ③ 验证免密（BatchMode=yes：失败立刻报错，不会卡在密码提示）
 ssh -o BatchMode=yes ubuntu@<IP> 'echo OK; whoami; hostname; uptime'
@@ -37,7 +39,7 @@ ssh-keyscan -t ed25519 <IP> 2>/dev/null | ssh-keygen -lf -
 cat >> ~/.ssh/config <<'EOF'
 
 Host ubuntu-01
-    HostName 192.168.64.2
+    HostName 192.168.252.2
     User ubuntu
     Port 22
     IdentityFile ~/.ssh/id_ed25519
@@ -133,7 +135,7 @@ ssh-keygen -t ed25519 -C "标签" -f ~/.ssh/keys/xxx   # 生成（一般不需�
 ssh-add -l                                          # 看 agent 里的密钥
 ssh-add ~/.ssh/id_ed25519                           # 加入 agent
 ssh-copy-id -f ~/.ssh/id_ed25519.pub user@host      # 只传公钥
-ssh-keygen -R 192.168.64.2                          # 换机后清掉旧 host key
+ssh-keygen -R 192.168.252.2                         # 换机后清掉旧 host key
 ```
 
 **规则**：

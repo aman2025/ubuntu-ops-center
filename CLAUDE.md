@@ -73,8 +73,8 @@ Learn/ubuntu/
 
 **SSH 现状**
 
-- 密钥：`~/.ssh/id_ed25519`（ED25519，注释 `2247362934@qq.com`）—— **这是唯一一把，勿删**
-- `~/.ssh/config`：**尚不存在**（后期创建，见 §5）
+- 密钥：`~/.ssh/id_ed25519`（ED25519，注释 `2247367564@qq.com`）—— **这是唯一一把，勿删**
+- `~/.ssh/config`：已创建，含 `Host ubuntu-01`（HostName `192.168.252.2`）
 - `known_hosts`：仅有 `github.com`（其余为历史遗留条目，与本体系无关）
 
 **宿主软件现状**
@@ -97,7 +97,7 @@ Learn/ubuntu/
 │        │                                                    │
 │        └──▶ ┌────────────┐   ┌────────────┐                │
 │             │ ubuntu-01  │   │ ubuntu-02  │  ... 无 GUI     │
-│             │ 192.168.64.x│  │ 192.168.64.x│                │
+│             │ 192.168.252.x│  │ 192.168.252.x│                │
 │             └────────────┘   └────────────┘                │
 │              ▲ 原生 ssh (ubuntu@IP) —— 运维唯一入口          │
 └─────────────────────────────────────────────────────────────┘
@@ -113,9 +113,13 @@ Learn/ubuntu/
 **禁止**用 `multipass ssh` / `multipass exec` 做运维操作 —— 那些是宿主侧管理命令，
 不产生可审计的登录记录、不好复用密钥与跳板配置。统一走 `ssh ubuntu@<ip>`。
 
+**例外（引导阶段）**：SSH 公钥尚未写入实例时，允许用 `multipass exec` 做一次性引导，
+例如写 `~/.ssh/authorized_keys`、排查实例内部无法通过 SSH 到达的问题。
+公钥打通后，**日常运维仍必须走原生 `ssh`**；过程中注明这是"引导例外"。
+
 ### 3.3 Multipass 网络
 
-- 默认网段 `192.168.64.0/24`，宿主为 `192.168.64.1`，实例依次分配 `.2` `.3` …
+- 实测网段 `192.168.252.0/24`（Multipass 1.17.2 / macOS 26.3），宿主为 `.1`，实例依次分配 `.2` `.3` …
 - 实例**默认只能被宿主访问**，局域网其他机器不可直连
 - 需要局域网直连时用桥接模式启动：`multipass launch --name <n> --network bridged <image>`
 - 实例 IP 用 `multipass list`（看 IP 列）或实例内 `ip -4 addr show` 确认
@@ -176,6 +180,10 @@ multipass --version
 multipass list
 ```
 
+> 国内直连 GitHub 很慢，cask 下载 URL 又写死 GitHub；本机 Homebrew 还是 Gitee fork。
+> 实测可用方式：官方 pkg + `ghfast.top` 加速 + sha256 校验，完整步骤见
+> [`memory/multipass-install.md`](memory/multipass-install.md)。
+
 ### 4.2 拉取并启动实例
 
 ```bash
@@ -197,6 +205,9 @@ multipass stop ubuntu-01 && multipass start ubuntu-01
 ### 4.3 首次登录（默认凭证）
 
 Multipass 官方 Ubuntu 镜像默认用户 `ubuntu`，默认密码 `ubuntu`。
+
+> 自定义云镜像（如直接下载的 cloudimg）**没有默认密码**，只接受公钥登录；
+> 首次授权走 §3.2 的"引导例外"，用 `multipass exec` 写入公钥。
 
 ```bash
 multipass exec ubuntu-01 -- bash -lc 'sudo apt update && sudo apt -y upgrade'
@@ -234,8 +245,8 @@ multipass import out.img new-01
 ### 5.1 当前状态
 
 - 已有密钥 `~/.ssh/id_ed25519`，**复用它，不要为每台机器单独造密钥**
-- `~/.ssh/config` 尚未创建
-- **尚未对任何 Ubuntu 实例完成公钥授权** —— 这是"正式连接前"要做的第一件事
+- `~/.ssh/config` 已创建，别名 `ubuntu-01` 可用（`ssh ubuntu-01`）
+- `ubuntu-01` 已完成公钥授权（2026-12-03，经 `multipass exec` 引导写入），免密 SSH 可用
 
 ### 5.2 首次连接流程（在宿主机执行）
 
@@ -243,8 +254,11 @@ multipass import out.img new-01
 # 1) 确认密钥指纹
 ssh-keygen -lf ~/.ssh/id_ed25519.pub
 
-# 2) 首次用密码登录，把公钥装上去
+# 2) 首次把公钥装上去
+#    官方 Multipass 镜像：用户 ubuntu / 密码 ubuntu，可直接 ssh-copy-id
 ssh-copy-id -i ~/.ssh/id_ed25519.pub ubuntu@<IP>
+#    自定义云镜像（无密码登录）：走 §3.2"引导例外"，用 multipass exec 写入
+#    multipass exec ubuntu-01 -- bash -c 'mkdir -p ~/.ssh; chmod 700 ~/.ssh; echo "<公钥内容>" >> ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys'
 
 # 3) 验证免密
 ssh -o BatchMode=yes ubuntu@<IP> 'echo OK; hostname; uptime'
@@ -253,7 +267,7 @@ ssh -o BatchMode=yes ubuntu@<IP> 'echo OK; hostname; uptime'
 cat >> ~/.ssh/config <<'EOF'
 
 Host ubuntu-01
-    HostName 192.168.64.2
+    HostName 192.168.252.2
     User ubuntu
     Port 22
     IdentityFile ~/.ssh/id_ed25519

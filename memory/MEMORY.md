@@ -7,6 +7,7 @@
 
 | 文件 | 场景 | 什么时候看 |
 |---|---|---|
+| [`multipass-install.md`](multipass-install.md) | macOS 下载安装 Multipass、拉 Ubuntu 镜像 | 宿主还没装 Multipass / 要新建实例 |
 | [`system-init.md`](system-init.md) | 新 Ubuntu 实例一次性初始化 | 实例刚建好，还没做任何配置 |
 | [`ssh-connect.md`](ssh-connect.md) | SSH 连接与密钥授权 | 要连上某台实例、或要改 SSH 认证 |
 | [`install-software.md`](install-software.md) | 在 Ubuntu 内安装软件 | 要装 apt/snap/上游源的软件 |
