@@ -40,6 +40,8 @@ M5 MacBook Air (本机·Claude Code)
 ## 现状
 
 - 宿主机：M5 MacBook Air / 16 GB / 512 GB / macOS 26.3，已装 Homebrew
-- Ubuntu 实例：**尚未创建**（Multipass 未安装）
-- 凭据：宿主已有 `~/.ssh/id_ed25519`，**尚未对任何实例完成公钥授权**
+- Multipass：**1.17.2 已安装**（官方 pkg）
+- Ubuntu 实例：`ubuntu-01` **已创建** —— 24.04.5 LTS / 2C / 4G / 20G / `192.168.252.2`
+- 凭据：复用宿主 `~/.ssh/id_ed25519`，公钥已授权（`multipass exec` 引导写入），`ssh ubuntu-01` 免密可用
+- 待办：实例初始化（`memory/system-init.md`）未跑；实例角色未定
 

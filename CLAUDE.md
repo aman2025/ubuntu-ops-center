@@ -75,11 +75,11 @@ Learn/ubuntu/
 
 - 密钥：`~/.ssh/id_ed25519`（ED25519，注释 `2247367564@qq.com`）—— **这是唯一一把，勿删**
 - `~/.ssh/config`：已创建，含 `Host ubuntu-01`（HostName `192.168.252.2`）
-- `known_hosts`：仅有 `github.com`（其余为历史遗留条目，与本体系无关）
+- `known_hosts`：`github.com` + `192.168.252.2`（ubuntu-01）
 
 **宿主软件现状**
 
-- **未装（Ubuntu 方案需要装）**：`multipass`
+- **已装**：`multipass` 1.17.2（官方 pkg，2026-12-03）
 - 未装但常用：`wget` `tree` `htop` `go` `rustc` `cmake` `docker`
 
 ---
@@ -183,8 +183,13 @@ multipass list
 > 国内直连 GitHub 很慢，cask 下载 URL 又写死 GitHub；本机 Homebrew 还是 Gitee fork。
 > 实测可用方式：官方 pkg + `ghfast.top` 加速 + sha256 校验，完整步骤见
 > [`memory/multipass-install.md`](memory/multipass-install.md)。
+>
+> **当前状态（2026-12-03）**：已装 Multipass `1.17.2+mac`（官方 pkg），无需重复安装。
 
 ### 4.2 拉取并启动实例
+
+> **当前状态**：`ubuntu-01` 已创建 —— 24.04.5 LTS / 2C / 4G / 20G / `192.168.252.2`，
+> 用自定义云镜像 + `file://` 创建（见 `memory/multipass-install.md` §3.3）。下面是通用流程。
 
 ```bash
 # 1) 拉镜像（会下载几百 MB，用后台任务跑，别在前台等）
@@ -635,7 +640,7 @@ ssh ubuntu-01 'ln -sfn /opt/apps/myapp/releases/<上一版> /opt/apps/myapp/curr
 | 阶段 | 交付 | 状态 |
 |---|---|---|
 | P0 文档 | CLAUDE.md / 台账 / memory / 命令速查 | ✅ 本轮完成 |
-| P1 装 Multipass | `brew install --cask multipass` + 建实例 + SSH 免密 | ⏳ 待执行 |
+| P1 装 Multipass | 官方 pkg 1.17.2 + 建 `ubuntu-01` + `multipass exec` 引导公钥 + SSH 别名 | 🟡 实例与 SSH 已就绪，初始化剧本待跑 |
 | P2 脚本化 | `scripts/remote.sh` `audit.sh` `bootstrap.sh` `install-pkg.sh` + `Makefile` | ⏳ 待实现（契约见 `scripts/README.md`） |
 | P3 运维 Skill | `~/.claude/skills/ubuntu-ops/` 封装常用场景为可调用 Skill | ⏳ 待实现 |
 | P4 巡检 | 定时健康巡检（磁盘/内存/服务状态）→ 输出报告 | ⏳ 待实现 |

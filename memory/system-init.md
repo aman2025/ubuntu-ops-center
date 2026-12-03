@@ -11,17 +11,21 @@
 
 ## 0. 前置（宿主执行）
 
-```bash
-brew install --cask multipass          # 首次
-multipass launch --name ubuntu-01 24.04
-multipass list                          # 记下 IP
-multipass set ubuntu-01 cpus=4
-multipass set ubuntu-01 memory=4096
-multipass set ubuntu-01 disk=40
-multipass stop ubuntu-01 && multipass start ubuntu-01
-```
+Multipass 安装与建实例已在本体系一次性完成，步骤见
+[`multipass-install.md`](multipass-install.md)。当前状态：
 
-> 磁盘扩容**必须停机**才生效。
+- `ubuntu-01` 已创建：Ubuntu 24.04.5 LTS / 2C / 4G / 20G / `192.168.252.2`
+- 公钥已授权，免密 SSH 可用
+
+```bash
+ssh ubuntu-01 'echo OK && hostname'     # 从这一条开始
+
+# 如需扩容（磁盘扩容必须停机才生效）：
+# multipass set ubuntu-01 cpus=4
+# multipass set ubuntu-01 memory=4096
+# multipass set ubuntu-01 disk=40
+# multipass stop ubuntu-01 && multipass start ubuntu-01
+```
 
 ---
 

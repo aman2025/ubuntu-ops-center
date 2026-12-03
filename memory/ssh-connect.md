@@ -4,15 +4,21 @@
 
 ---
 
-## 1. 现状
+## 1. 现状（2026-12-03）
 
-- 宿主已有唯一一把密钥：`~/.ssh/id_ed25519`（ED25519）
-- `~/.ssh/config` 尚未创建
-- 尚未对任何 Ubuntu 实例完成公钥授权
+- 宿主唯一密钥：`~/.ssh/id_ed25519`（ED25519，注释 `2247367564@qq.com`）—— **勿删**
+- `~/.ssh/config` 已创建，含 `Host ubuntu-01` → `ubuntu@192.168.252.2:22`
+- `ubuntu-01` 已创建（Ubuntu 24.04.5 LTS，2C / 4G / 20G）
+- 公钥已授权：经 `multipass exec` 引导写入（引导例外，一次性完成）
+- 免密 SSH 已验证可用：`ssh ubuntu-01 'whoami'` → `ubuntu`
+- Host Key 指纹：`SHA256:TRNx3wHFNws5gb/VE/o7NfPF7vT78jaj1ksrjpKcuig`
+- 自定义云镜像**无默认密码**，只接受公钥登录
 
 ---
 
 ## 2. 首次连接一台新实例
+
+> `ubuntu-01` 已完成本节全部步骤（2026-12-03），下面是新实例的通用流程。
 
 ### 2.1 宿主执行
 
@@ -22,7 +28,7 @@ ssh-keygen -lf ~/.ssh/id_ed25519.pub
 
 # ② 首次把公钥装上去
 #    本体系用自定义云镜像（无默认密码），引导例外：用 multipass exec 写入
-multipass exec ubuntu-01 -- bash -c 'mkdir -p ~/.ssh; chmod 700 ~/.ssh; echo "<公钥内容>" >> ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys'
+multipass exec <id> -- bash -c 'mkdir -p ~/.ssh; chmod 700 ~/.ssh; echo "<公钥内容>" >> ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys'
 
 # ③ 验证免密（BatchMode=yes：失败立刻报错，不会卡在密码提示）
 ssh -o BatchMode=yes ubuntu@<IP> 'echo OK; whoami; hostname; uptime'
